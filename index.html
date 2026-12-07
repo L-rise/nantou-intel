@@ -38,4 +38,80 @@ ul{padding-left:22px}@media(max-width:600px){main{padding:18px}}
 <p><a href="./evidence/">查看 10 个真实问题的决策依据 →</a></p>
 <p class="meta">具体服务与交付安排以双方确认内容为准；本站不提供业绩、资质或合作案例承诺。</p></main>
 <footer><p>公开信息可能变化；研究结论与商业判断需结合原始来源及实际情况独立核验。页面未列明的服务、业绩、资质或合作案例不作承诺。</p></footer>
+
+<script>/* 营销站访问埋点 · webhook.site 版（零账号 / 零授权 / img GET 不受 CORS 限制）
+ * 部署：把 https://webhook.site/8a374cb7-b2e6-45be-8c7c-f59d9c5d9243 替换成实际端点后内联进每页 </body> 前。
+ * 采集：site_view(PV) / stay(停留分层) / scroll_depth(滚动深度) / outbound_click(外链点击)
+ * 隐私：访客 id 为本地随机 hash（7 天过期）；referrer 只取域名；不采 cookie/键盘/表单内容。
+ * 失败静默：任何异常都不影响页面。
+ */
+(function () {
+  var INGEST = '<WEBHOOK_URL>';
+  if (!INGEST || INGEST.indexOf('WEBHOOK_URL') >= 0) return;
+  var SK = 'nt-intel-vid', NT = 'nt-intel-ts';
+  var vid;
+  try {
+    vid = localStorage.getItem(SK);
+    var ts = Number(localStorage.getItem(NT) || 0);
+    if (!vid || Date.now() - ts > 7 * 864e5) {
+      vid = 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(SK, vid); localStorage.setItem(NT, String(Date.now()));
+    }
+  } catch (e) { vid = 'v' + Math.random().toString(36).slice(2); }
+
+  var u = new URL(location.href);
+  var refDomain = '';
+  try { refDomain = document.referrer ? new URL(document.referrer).host.slice(0, 120) : ''; } catch (e2) {}
+  var base = {
+    k: '',
+    e: (crypto.randomUUID ? crypto.randomUUID() : 'e' + Date.now() + Math.random().toString(36).slice(2)).replace(/-/g, ''),
+    p: (u.pathname || '/').slice(0, 120),
+    r: refDomain,
+    s: (u.searchParams.get('utm_source') || '').slice(0, 60),
+    m: (u.searchParams.get('utm_medium') || '').slice(0, 60),
+    c: (u.searchParams.get('utm_campaign') || '').slice(0, 60),
+    v: vid
+  };
+  function send(kind, extra) {
+    try {
+      var q = Object.assign({}, base, { k: kind });
+      if (extra) q.d = JSON.stringify(extra).slice(0, 120);
+      var params = new URLSearchParams();
+      for (var key in q) if (q[key]) params.set(key, String(q[key]));
+      var img = new Image(1, 1);
+      img.referrerPolicy = 'no-referrer';
+      img.src = INGEST + '?' + params.toString();
+    } catch (e) {}
+  }
+
+  // PV
+  send('site_view');
+
+  // 停留时长分层（不传精确秒，避免指纹）
+  var start = Date.now();
+  window.addEventListener('pagehide', function () {
+    var sec = (Date.now() - start) / 1000;
+    var bucket = sec < 10 ? 'lt10' : sec < 30 ? '10-30' : sec < 120 ? '30-120' : 'gt120';
+    send('stay', { b: bucket });
+  });
+
+  // 滚动深度
+  var deepest = 0, fired = false;
+  window.addEventListener('scroll', function () {
+    try {
+      var pct = Math.round(window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight) * 100);
+      if (pct > deepest) deepest = pct;
+      if (!fired && deepest >= 75) { fired = true; send('scroll_depth', { d: 75 }); }
+    } catch (e) {}
+  }, { passive: true });
+
+  // 外链点击
+  document.addEventListener('click', function (e) {
+    try {
+      var a = e.target.closest && e.target.closest('a');
+      if (a && a.href && a.host && a.host !== location.host) send('outbound_click', { h: a.host.slice(0, 80) });
+    } catch (e2) {}
+  });
+})();
+</script>
 </body></html>
